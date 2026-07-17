@@ -1,0 +1,51 @@
+# --- Virtualenvs ---
+venv/
+.venv/
+
+# --- Python caches / build artifacts ---
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Secrets & local config (NEVER bake into the image) ---
+.env
+
+# --- Runtime / generated data (mounted as volumes at run time instead) ---
+*.db
+storage/
+logs/
+
+# --- Version control ---
+.git/
+.gitignore
+
+# --- Archived / retired code (not part of the running app) ---
+legacy/
+
+# --- Tests & sample corpus (not needed at runtime) ---
+tests/
+test_docs/
+pytest.ini
+
+# --- Documentation & planning docs (reduce image size) ---
+DocFlow_*
+Edgecases.txt
+
+# --- Tooling / editor / OS junk ---
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Docker files themselves (not needed inside the build context) ---
+Dockerfile
+.dockerignore

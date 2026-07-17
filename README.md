@@ -55,7 +55,8 @@ non-Latin documents are rejected early with a clear error rather than garbled.
 - **Provider credentials** for the OCR and LLM providers you enable (AWS /
   Azure / OpenAI / Gemini keys — see [Configuration](#configuration)).
 - **LibreOffice** — *optional but recommended* for DOCX; see
-  [LibreOffice (for DOCX)](#libreoffice-for-docx).
+  [LibreOffice (for DOCX)](#libreoffice-for-docx). (Already bundled in the
+  Docker image — only needed for a local, non-Docker run.)
 
 ## Setup & run
 
@@ -88,6 +89,30 @@ Then open <http://localhost:8000> and sign in with the seeded demo credentials
 4. Click **Translate** and watch the phase tracker.
 5. Optionally click **Edit result** to tweak the output, then **Save & regenerate**.
 6. **Download** the translated PDF (or the batch ZIP).
+
+### Run with Docker
+
+The repo ships a `Dockerfile` (Python 3.11-slim with **LibreOffice baked in**,
+runs as a non-root user, healthcheck on `/api/v1/health`). Build and run:
+
+```bash
+docker build -t doctranslator .
+
+docker run -p 8000:8000 --env-file .env \
+  -e DB_PATH=/app/data/docflow.db \
+  -v doctranslator_db:/app/data \
+  -v doctranslator_storage:/app/storage \
+  doctranslator
+```
+
+- `--env-file .env` supplies the provider keys and settings (the image ships no
+  secrets — see [Configuration](#configuration)).
+- The two volumes persist the SQLite DB and rendered results across restarts;
+  `DB_PATH` moves the DB onto the mounted `data` volume. The image pre-creates
+  and owns these dirs so the non-root user can write to them.
+- DOCX conversion works out of the box — no host LibreOffice install needed.
+
+Then open <http://localhost:8000> and sign in with the demo credentials.
 
 ---
 
