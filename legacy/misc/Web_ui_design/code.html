@@ -1,0 +1,150 @@
+<!DOCTYPE html><html class="light" lang="en" style=""><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet"><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">try{
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "primary": "#006c4c",
+          "on-primary": "#ffffff",
+          "primary-container": "#89f8c6",
+          "on-primary-container": "#002114",
+          "secondary": "#4c6357",
+          "on-secondary": "#ffffff",
+          "secondary-container": "#ceead9",
+          "on-secondary-container": "#092016",
+          "tertiary": "#3d6473",
+          "on-tertiary": "#ffffff",
+          "tertiary-container": "#c0e9fa",
+          "on-tertiary-container": "#001f29",
+          "error": "#ba1a1a",
+          "on-error": "#ffffff",
+          "error-container": "#ffdad6",
+          "on-error-container": "#410002",
+          "background": "#f8faf9",
+          "on-background": "#191c1b",
+          "surface": "#f8faf9",
+          "on-surface": "#191c1b",
+          "surface-variant": "#dbe5de",
+          "on-surface-variant": "#404943",
+          "outline": "#707973",
+          "outline-variant": "#bfc9c2",
+          "shadow": "#000000",
+          "scrim": "#000000",
+          "inverse-surface": "#2e3130",
+          "inverse-on-surface": "#eff1ef",
+          "inverse-primary": "#6cdbab",
+          "surface-dim": "#d8dad9",
+          "surface-bright": "#f8faf9",
+          "surface-container-lowest": "#ffffff",
+          "surface-container-low": "#f2f4f3",
+          "surface-container": "#eceee1",
+          "surface-container-high": "#e6e8e7",
+          "surface-container-highest": "#e0e3e1"
+        },
+        "borderRadius": {
+          "none": "0",
+          "sm": "0.125rem",
+          "DEFAULT": "0.25rem",
+          "md": "0.375rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "2xl": "1rem",
+          "3xl": "1.5rem",
+          "full": "9999px"
+        },
+        "fontFamily": {
+          "sans": ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"]
+        }
+      }
+    }
+  }
+}catch(_e){}</script></head><body class="bg-background text-on-background h-screen flex flex-col overflow-hidden font-sans">
+<!-- TopAppBar -->
+<header class="h-16 border-b border-outline-variant flex items-center justify-between px-6 shrink-0 z-10 bg-primary">
+<div class="flex items-center gap-6">
+<div class="flex flex-col">
+<h1 class="text-xl font-bold text-on-primary leading-tight">DocFlow</h1>
+<p class="text-xs text-on-primary opacity-50 leading-tight">Enterprise Tier</p>
+</div>
+<div class="h-8 w-px bg-outline-variant"></div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-primary">folder</span>
+<span class="text-sm font-medium text-on-primary">Project: Financial Reports Q3</span>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2 px-3 py-1.5 bg-primary-container rounded-md border border-primary-container"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span><span class="text-xs font-medium text-on-primary-container">Auto-saving</span></div>
+<div class="flex items-center gap-2 border-l border-outline-variant pl-4">
+<button class="hover:text-on-surface transition-colors text-on-primary">
+<span class="material-symbols-outlined">settings</span>
+</button>
+<button class="hover:text-on-surface transition-colors text-on-primary">
+<span class="material-symbols-outlined">help</span>
+</button>
+<img class="w-8 h-8 rounded-full border border-outline-variant object-cover ml-2" data-alt="A small, professional headshot of an executive user in a corporate setting, clean lighting, high resolution, minimalist background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDdmeOsCJjRbOZIjWTekFah-bpLYql7O_YZSk6X8c1Ge7nSiq_5_pBo0ZBFTrKs2_8AD0k_rfTtDIm60LVQGrzqvKVAiDbPPOXJp5VpRjBhB0ft5MUvaVYe2Bkh-LX1u_EC5e4s9dfywX06gAIgY4e0MeZi8xSbQnTZMhqykv3bmDqdJ0tiIg71dBoXdrYMeTNuUsfR3GebB8rZbvKDULHlwzB-o29HYYI5vpjbevvpfGleXAu14L2CAzGiAYv4v7Z7_wdmaZ3r1NQ9">
+</div>
+</div>
+</header>
+<!-- Split Screen Content -->
+<main class="flex-1 flex overflow-hidden">
+<!-- Left Side: ORIGINAL -->
+<div class="flex-1 flex flex-col border-r border-outline-variant bg-surface-container-low">
+<!-- Toolbar -->
+<div class="h-12 bg-surface-container-lowest border-b border-outline-variant flex items-center justify-between px-4 shrink-0">
+<div class="flex items-center gap-3">
+<span class="text-xs font-medium text-on-surface-variant uppercase tracking-wider">ORIGINAL</span>
+<div class="flex items-center gap-1 px-3 py-1.5 border border-outline-variant rounded-md bg-surface hover:bg-surface-variant transition-colors cursor-pointer">
+<span class="text-sm font-medium text-on-surface">Spanish</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Content Area -->
+<div class="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
+<!-- Drop Zone -->
+<div class="border-2 border-dashed border-outline-variant bg-surface rounded-lg flex flex-col items-center justify-center py-12 hover:bg-surface-variant transition-colors cursor-pointer">
+<span class="material-symbols-outlined text-[32px] text-primary mb-2">upload_file</span>
+<span class="text-sm font-medium text-on-surface">Drag &amp; drop document here</span>
+<span class="text-xs text-on-surface-variant mt-1">or click to browse</span>
+</div>
+<!-- Document Viewer -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg flex-1 p-8 shadow-sm min-h-[600px]">
+<h2 class="text-2xl font-semibold text-on-surface mb-6">Informe Financiero Q3</h2>
+<div class="text-base text-on-surface-variant space-y-4 leading-relaxed">
+<p class="font-medium text-on-surface">1. Resumen Ejecutivo</p>
+<p class="">El tercer trimestre ha presentado un crecimiento sostenido en nuestras líneas de negocio principales. Los ingresos netos aumentaron un 15% en comparación con el mismo período del año anterior, impulsados principalmente por la expansión en los mercados europeos.</p>
+<p class="font-medium text-on-surface mt-6">2. Análisis de Costos</p>
+<p class="">Hemos logrado reducir los costos operativos en un 5% mediante la implementación de nuevas tecnologías de automatización en nuestra cadena de suministro. Sin embargo, los costos de logística experimentaron un ligero incremento debido a las fluctuaciones en los precios del combustible a nivel global.</p>
+<p class="font-medium text-on-surface mt-6">3. Proyecciones para Q4</p>
+<p class="">Esperamos que la tendencia positiva continúe en el cuarto trimestre. Nuestras estimaciones sugieren un crecimiento adicional del 10%, apoyado por el lanzamiento de nuestra nueva línea de productos en noviembre.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Side: TRANSLATION -->
+<div class="flex-1 flex flex-col bg-surface-container-low">
+<!-- Toolbar -->
+<div class="h-12 bg-surface-container-lowest border-b border-outline-variant flex items-center justify-between px-4 shrink-0">
+<div class="flex items-center gap-3">
+<span class="text-xs font-medium text-on-surface-variant uppercase tracking-wider">TRANSLATION</span>
+<div class="flex items-center gap-1 px-3 py-1.5 border border-outline-variant rounded-md bg-surface hover:bg-surface-variant transition-colors cursor-pointer">
+<span class="text-sm font-medium text-on-surface">English</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</div>
+</div>
+<div class="flex items-center gap-3">
+
+<button class="flex items-center gap-1.5 px-4 py-1.5 bg-surface-container-lowest text-primary rounded-md hover:bg-surface-variant transition-colors shadow-sm"><span class="material-symbols-outlined text-[16px]">download</span><span class="text-sm font-medium">Download PDF</span></button>
+</div>
+</div>
+<!-- Content Area -->
+<div class="flex-1 overflow-y-auto p-6 flex flex-col">
+<!-- Document Viewer -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg flex-1 p-8 shadow-sm min-h-[600px] relative">
+<!-- Active highlight border -->
+<div class="absolute inset-0 border-2 border-primary rounded-lg pointer-events-none opacity-50"></div>
+<h2 class="text-2xl font-semibold text-on-surface mb-6">Q3 Financial Report</h2>
+<div class="text-base text-on-surface-variant space-y-4 leading-relaxed">
+<div class="border-l-4 border-primary-container pl-4 -ml-4 py-1">
+<p class="font-medium text-on-surface">1. Executive Summary</p>
+</div></div></div></div></div></main></body></html>

@@ -1,0 +1,19 @@
+# Dependencies for code archived under legacy/. These are NOT installed by the
+# main requirements.txt any more.
+#
+# Install these ONLY if you are reviving the archived code in legacy/:
+#   pip install -r legacy/requirements-legacy.txt
+
+# --- V1 Tesseract/img2table OCR stack (legacy/pipeline/normalize/) ---
+# The running V2 app uses Amazon Textract / Azure Document Intelligence instead.
+# NOTE: pytesseract is a wrapper; it additionally needs the Tesseract engine
+# BINARY installed on the host (not via pip). opencv-contrib-python and
+# opencv-python must never both be installed (same `cv2` namespace).
+pytesseract==0.3.13
+img2table==2.0.0
+opencv-contrib-python==4.10.0.84
+
+# --- Groq LLM provider (legacy/services/llm/groq_backend.py) ---
+# Retired from the pipeline; the running app uses OpenAI (default) or Gemini.
+# instructor.from_groq() constructs against groq==0.31.0.
+groq==0.31.0

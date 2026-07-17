@@ -1,0 +1,64 @@
+to in future:
+img2table alternative
+fake tabledetector for deterministic tests
+
+2. The Multi-Column "Shift Bleed" (Edge Case)
+There is one notable edge case in _flow_document regarding multi-column documents (which we explicitly detected and reordered in Phase 3).
+
+The behavior: You use a single scalar variable shift = 0.0 to accumulate vertical growth:
+
+python
+# Anything this block gained pushes everything below it down.
+shift += max(0.0, placed.height - placed.source_height)
+Because blocks are processed in reading_order, the engine processes all of Column 1 (top-to-bottom), then all of Column 2 (top-to-bottom). If the blocks in Column 1 expand by a total of 100 points, shift becomes 100.0. When the loop reaches the first block of Column 2 (which structurally sits at the top right of the page), it adds shift to its source_y0, unnecessarily pushing the entire right column 100 points down the page! Even worse, if Column 1 expands so much that it triggers a _new_page, Column 2 will be flowed onto that new page instead of staying on the right side of the original page.
+
+The impact: Documents with independent parallel columns will experience vertical misalignment if the left column expands significantly. Is it acceptable? Yes, for an MVP. Fixing this requires 2D spatial collision detection (e.g., maintaining an interval tree of horizontal bands to track independent vertical shifts). Simple 1D reflow is a standard and acceptable compromise for a V1 pipeline.
+
+implement a language selector so that the user can select the original language if the user knows which language the document is in.
+this will aid in bypassing the two pass ocr strategy and reduce latency and computations.
+
+Phase 7:
+1. The Text Alignment Limitation (Left-Aligned Only)
+Because the UDM currently only tracks the bounding box (bbox.x0) and draws the string starting at x0 (c.drawString(..., x0, ...)), all text is effectively left-aligned relative to its bounding box.
+
+The Edge Case: If the original PDF had a full-page-width bounding box with 
+text that was center-aligned (like a main title) or right-aligned (like a date on a 
+letter), the translated text will be rendered flush-left against x0.
+Why it's fine for MVP: OCR engines (like Tesseract) usually draw the bounding box 
+tightly around the visible ink anyway, so a centered title usually has a centered 
+bounding box. If this becomes an issue in V2, you can add an alignment enum to the 
+Typography model and use reportlab's drawCentredString or drawRightString.
+
+2. The Multi-Script Sentence (Font Fallback)
+As you noted, if a font lacks a glyph, reportlab will just render a blank or a 
+tofu box, and your unsupported_chars logger will catch it.
+
+The Edge Case: c.setFont() applies exactly one font to the entire string. If a 
+single sentence mixes English (Latin) and Arabic/CJK (e.g., a translated document 
+that preserved a native-script name via the Phase 4 entity logic), reportlab cannot 
+automatically switch to a fallback font mid-string just for the native name. The 
+native name will render blank.
+Why it's fine for MVP: True font-fallback requires complex text shaping libraries 
+(like HarfBuzz) or breaking the string into segments and rendering them piecemeal. 
+Your approach of logging the missing glyphs is the exact correct compromise for V1.
+
+it does not do a visual overlay on top of the original certificate background.
+
+While the pipeline perfectly handles the content of a certificate—extracting 
+the text, translating it, and placing it at the exact physical coordinates on 
+the page—it draws this translated text onto a blank white PDF canvas (in 
+Phase 7: render.py).
+
+It does not preserve the original scanned certificate image (like borders, 
+watermarks, or background colors) as a full-page underlay. Signatures and 
+isolated images are extracted and re-embedded, but the overall "certificate 
+aesthetic" background is lost during the normalization phase.
+
+Right now the translatation only works if the entire document is in the detected language.
+Multiple languages in the same document will not work.
+
+The human in the loop factor does not exist as of now. To be done in version 2 or 3.
+
+In Version 2, you could add a simple check 
+(if document.source_language == "en": bypass_translation()) to save time and 
+API costs!

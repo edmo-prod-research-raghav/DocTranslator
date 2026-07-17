@@ -1,0 +1,317 @@
+/* Micro-interactions and motion for the DocFlow client.
+ *
+ * The design system (Web_ui_design/DESIGN.md) asks for restraint: structure
+ * over decoration. So motion here answers questions the user is actually
+ * asking, rather than entertaining them:
+ *
+ *   "did it take my file?"          -> dropzone lifts and tints on drag-over
+ *   "is anything happening?"        -> the active phase pulses, the bar advances
+ *   "how much longer?"              -> nine phases tick off, one by one
+ *   "is a document really coming?"  -> a shimmering, page-shaped skeleton
+ *   "is it done?"                   -> the PDF pops in, replacing the skeleton
+ *
+ * Every animation is driven by real pipeline state polled from the API. None
+ * of them is a timer pretending to be progress.
+ */
+
+/* The user's stated preference outranks all of the above. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* --- dropzone ------------------------------------------------------- */
+
+.dropzone.dragging {
+  border-color: #6b21a8;
+  background-color: #e9d5ff;
+  transform: scale(1.01);
+}
+
+.dropzone.dragging #dropzone-icon {
+  animation: bob 0.6s ease-in-out infinite;
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-4px); }
+}
+
+/* --- entrances ------------------------------------------------------ */
+
+.fade-in {
+  animation: fade-in 0.35s ease-out both;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* The finished PDF earns a more emphatic entrance than the skeleton it
+ * replaces -- it is the thing the user came for. */
+.pop-in {
+  animation: pop-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.98) translateY(10px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* --- working state -------------------------------------------------- */
+
+.spin-slow {
+  animation: spin 1.1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* A page-shaped skeleton rather than a spinner: it says "a document is being
+ * built", which is more informative than "something is loading". */
+.shimmer {
+  background: linear-gradient(90deg, #e6e8e7 25%, #f2f4f3 50%, #e6e8e7 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+
+/* The status dot pulses only while work is genuinely in flight. */
+.pulse {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.4; transform: scale(0.85); }
+}
+
+/* --- phase tracker -------------------------------------------------- */
+
+.phase {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: #404943;
+  opacity: 0.45;
+  transition: color 0.3s ease, opacity 0.3s ease;
+}
+
+.phase-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: #bfc9c2;
+  transition: background 0.3s ease, transform 0.3s ease;
+}
+
+.phase.active {
+  opacity: 1;
+  color: #6b21a8;
+  font-weight: 600;
+}
+
+.phase.active .phase-dot {
+  background: #6b21a8;
+  transform: scale(1.35);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.phase.done {
+  opacity: 1;
+  color: #404943;
+}
+
+.phase.done .phase-dot {
+  background: #6b21a8;
+}
+
+.phase.failed {
+  opacity: 1;
+  color: #ba1a1a;
+  font-weight: 600;
+}
+
+.phase.failed .phase-dot {
+  background: #ba1a1a;
+  animation: none;
+}
+
+/* --- buttons -------------------------------------------------------- */
+
+#translate-btn.working #translate-icon {
+  animation: spin 1.1s linear infinite;
+}
+
+/* A brief flash when the download fires, so the click feels answered. */
+.flash {
+  animation: flash 0.6s ease-out;
+}
+
+@keyframes flash {
+  0%   { background-color: #e9d5ff; }
+  100% { background-color: #ffffff; }
+}
+
+/* --- result editor ---------------------------------------------------
+ *
+ * A page is the server-rendered preview PNG with an absolutely-positioned
+ * overlay of block boxes on top. Boxes are positioned in PERCENTAGES of the
+ * page, so the layout survives any window resize with zero scale bookkeeping.
+ */
+
+/* The SAME Noto faces the server-side renderer embeds, served from the repo's
+ * font assets -- so the live preview wraps text with the metrics the final
+ * render will actually use. Falls back gracefully if /fonts is not mounted. */
+@font-face { font-family: "DF Noto Sans";  src: url("/fonts/NotoSans-Regular.ttf");     font-weight: 400; font-style: normal; }
+@font-face { font-family: "DF Noto Sans";  src: url("/fonts/NotoSans-Bold.ttf");        font-weight: 700; font-style: normal; }
+@font-face { font-family: "DF Noto Sans";  src: url("/fonts/NotoSans-Italic.ttf");      font-weight: 400; font-style: italic; }
+@font-face { font-family: "DF Noto Sans";  src: url("/fonts/NotoSans-BoldItalic.ttf");  font-weight: 700; font-style: italic; }
+@font-face { font-family: "DF Noto Serif"; src: url("/fonts/NotoSerif-Regular.ttf");    font-weight: 400; font-style: normal; }
+@font-face { font-family: "DF Noto Serif"; src: url("/fonts/NotoSerif-Bold.ttf");       font-weight: 700; font-style: normal; }
+@font-face { font-family: "DF Noto Serif"; src: url("/fonts/NotoSerif-Italic.ttf");     font-weight: 400; font-style: italic; }
+@font-face { font-family: "DF Noto Serif"; src: url("/fonts/NotoSerif-BoldItalic.ttf"); font-weight: 700; font-style: italic; }
+
+.editor-page {
+  position: relative;
+  width: min(100%, 820px);
+  background: #ffffff;
+  border: 1px solid #bfc9c2;
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  flex-shrink: 0;
+  /* Live-preview text is sized in cqw so it rescales with the page exactly
+   * like the %-positioned boxes do -- no stale px on window resize. */
+  container-type: inline-size;
+}
+
+.editor-page > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.editor-page .overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.editor-page.placing .overlay {
+  cursor: crosshair;
+}
+
+/* One block. Transparent -- the raster below is the truth; the box only
+ * carries selection/hover affordances. */
+.block-box {
+  position: absolute;
+  border: 1px dashed transparent;
+  border-radius: 2px;
+  cursor: move;
+  touch-action: none; /* pointer-capture dragging, not scrolling */
+}
+
+.block-box:hover {
+  border-color: #6b21a8;
+  background: rgba(107, 33, 168, 0.05);
+}
+
+.block-box.selected {
+  border: 2px solid #6b21a8;
+  background: rgba(107, 33, 168, 0.07);
+}
+
+.block-box.locked {
+  cursor: not-allowed;
+}
+
+.block-box.locked:hover {
+  border-color: #707973;
+  background: rgba(112, 121, 115, 0.08);
+}
+
+.block-box.locked:hover::after {
+  content: "lock";
+  font-family: "Material Symbols Outlined";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  font-size: 14px;
+  color: #707973;
+}
+
+.block-box > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* Client-side preview of a PENDING edit (Result Editor: instant feedback).
+ *
+ * A cover patch hides raster ink that the next render will erase (the block's
+ * previously-rendered position, or a deleted block); its colour is SAMPLED
+ * from the page image around the block, so cream/tinted paper gets a matching
+ * patch, not a stark white scar. The live text is the browser's approximation
+ * of the coming render, in the same Noto faces the server draws with. The
+ * regenerated preview replaces all of this on save -- it is a cue, not truth. */
+.block-cover {
+  position: absolute;
+  pointer-events: none;
+}
+
+.live-text {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.2; /* matches the renderer's default leading ratio */
+  padding: 0 1px;
+}
+
+/* In-place text editing: a textarea laid exactly over the box. */
+.block-textarea {
+  position: absolute;
+  resize: none;
+  border: 2px solid #6b21a8;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 1px 2px;
+  line-height: 1.25;
+  outline: none;
+  overflow: hidden;
+  z-index: 5;
+}
+
+/* Trailing result-PDF pages beyond the UDM (continuation pages): view-only. */
+.cont-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: #dbe5de;
+  color: #404943;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+#editor-save-btn.working #editor-save-icon {
+  animation: spin 1.1s linear infinite;
+}

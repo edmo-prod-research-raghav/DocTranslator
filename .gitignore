@@ -1,0 +1,31 @@
+# --- Secrets (NEVER commit) ---
+.env
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# --- Virtualenv ---
+venv/
+.venv/
+
+# --- Runtime / generated artifacts ---
+docflow.db
+*.db
+storage/
+logs/
+requirements-lock.txt
+
+# --- Planning / design docs (kept locally, not tracked) ---
+# The implementation plans, open-decision notes and edge-case reviews are
+# working documents, not part of the shipped project.
+DocFlow_*_Plan.txt
+DocFlow_*_Plan.html
+DocFlow_V2_Open_Decisions.txt
+Edgecases.txt
+
+# --- OS / editor junk ---
+.DS_Store
+Thumbs.db

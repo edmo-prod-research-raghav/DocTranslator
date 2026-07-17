@@ -1,0 +1,202 @@
+# ============================================================
+# DocFlow — Python 3.11.9
+# All versions below were installed together into this project's
+# venv and verified conflict-free (clean install + full import
+# smoke test) on 2026-07-08. Do not upgrade a single package in
+# isolation — re-run the full install + import check.
+#
+# After installing, generate a full lockfile for reproducible
+# deployments:
+#   pip freeze > requirements-lock.txt
+# ============================================================
+
+# ----------------------------
+# FastAPI / Web layer
+# ----------------------------
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+# python-multipart also parses the login form (POST /api/v1/auth/login).
+# NOTE: the login gate adds NO new dependency -- passwords are hashed with
+# stdlib hashlib.pbkdf2_hmac and sessions use stdlib secrets (app/core/
+# security.py). Swap in bcrypt/argon2 later behind those two functions if
+# desired, following this file's "install + full import check" discipline.
+jinja2==3.1.6
+# jinja2 pinned explicitly (not left as an incidental transitive
+# dependency of instructor) — used for the MVP upload/status page.
+
+# ----------------------------
+# Configuration
+# ----------------------------
+pydantic==2.13.4
+# Bumped from 2.10.5: instructor (see LLM section) requires a newer
+# pydantic-core. Verified fastapi 0.115.6 and pydantic-settings 2.7.1
+# both import and function correctly against 2.13.4.
+pydantic-settings==2.7.1
+python-dotenv==1.0.1
+
+# ----------------------------
+# PDF Processing
+# ----------------------------
+PyMuPDF==1.25.2
+pdfplumber==0.11.5
+pypdf==5.1.0
+
+# ----------------------------
+# Word Documents
+# ----------------------------
+python-docx==1.1.2
+
+# ----------------------------
+# Document Analysis / OCR — Amazon Textract (V2)
+# ----------------------------
+# V2 replaces the Tesseract OCR stack below with Amazon Textract, for
+# LAYOUT + TABLES + SIGNATURES — we are buying document STRUCTURE, not
+# character recognition. See DocFlow_V2_Implementation_Plan.txt §4.
+#
+# boto3 is inert until V2 code lands: nothing in app/ imports it yet, so
+# adding it now cannot affect the running V1 pipeline.
+#
+# Requires AWS credentials, which are NOT configured on this machine (no
+# ~/.aws). Set AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_REGION via
+# app/core/config.py — the only module allowed to touch os.environ.
+#
+# NOTE: because V2 deliberately avoids S3 for now, Textract must be called
+# with the SYNCHRONOUS AnalyzeDocument API (async StartDocumentAnalysis
+# REQUIRES an S3 object). That caps us at one page per call and 5 MB.
+boto3==1.43.47
+
+# Azure Document Intelligence — the second, swappable OCR provider
+# (OCR_PROVIDER=azure), peer to Textract via the same app/services/ocr seam.
+# Like boto3 it is imported ONLY inside its backend (azure_backend.py), lazily
+# resolved by the registry, so a Textract-only deployment never loads it. Needs
+# AZURE_DI_ENDPOINT / AZURE_DI_KEY in .env (app/core/config.py). The 1.x SDK is
+# the current GA line (prebuilt-layout gives reading order + tables + figures).
+azure-ai-documentintelligence==1.0.2
+
+# ----------------------------
+# Retired V1 OCR stack — MOVED TO legacy/ (no longer installed)
+# ----------------------------
+# pytesseract, img2table and opencv-contrib-python powered V1's
+# Tesseract/img2table scanned-OCR path, now archived under
+# legacy/pipeline/normalize/{ocr,image,pdf_scanned,table_detector}.py. V2 reads
+# document STRUCTURE via Amazon Textract / Azure Document Intelligence
+# (app/services/ocr/), so none of the three are imported by the running app any
+# more, and they were dropped on the project cleanup. cv2 was confirmed to be
+# used ONLY by the retired ocr.py — V2's scanned-page inpainting is pure numpy
+# (app/pipeline/render_inplace/background.py). To run the archived V1 code,
+# reinstall these from legacy/requirements-legacy.txt.
+
+# ----------------------------
+# Image Processing (V2: background estimation + patch synthesis)
+# ----------------------------
+Pillow==11.1.0
+numpy==2.2.2
+# numpy pinned explicitly: verified compatible and kept aligned with the rest
+# of the stack.
+
+# ----------------------------
+# Upload Safety
+# ----------------------------
+filetype==1.2.0
+# Pure-Python magic-byte sniffing for upload validation (confirms a
+# file's real type independent of its extension/declared MIME type).
+# Chosen over python-magic/python-magic-bin, which depend on the
+# libmagic system library and are unreliable to install on Windows.
+
+# ----------------------------
+# Font Tooling
+# ----------------------------
+fonttools==4.63.0
+# Used to introspect source-document font metadata (weight, style,
+# script coverage) so the layout/render phases can pick the closest
+# bundled Unicode font instead of silently falling back to a default.
+
+# ----------------------------
+# Language Detection
+# ----------------------------
+lingua-language-detector==2.0.2
+
+# ----------------------------
+# PDF Generation (reportlab) — KEPT: live DOCX-without-LibreOffice fallback.
+# ----------------------------
+# Still imported by app/pipeline/render.py + app/services/{font_manager,
+# text_metrics}.py, which the orchestrator uses as the fallback path when a
+# DOCX upload cannot be converted to PDF by LibreOffice (the non-in-place
+# branch). Deliberately RETAINED so DOCX keeps working without LibreOffice
+# installed; also used by many test fixtures to build sample PDFs. Do not
+# remove without dropping that fallback.
+#
+# V2 renders by EDITING THE ORIGINAL PDF with PyMuPDF (redact the glyphs,
+# leave images and vector art untouched, reinsert translated text via
+# insert_htmlbox) instead of redrawing onto a blank reportlab canvas. The
+# blank canvas is precisely why V1 loses seals, logos, watermarks and table
+# rules — they were never in the UDM to redraw.
+#
+# CRITICAL SEQUENCING (V2 plan §5.7): font_manager and text_metrics must be
+# ported to fitz.Font.text_length() TOGETHER WITH the renderer, never one
+# without the other. Phase 6 MEASURES with them and Phase 7 DRAWS with them;
+# if they disagree, Phase 6 proves a fit in reportlab metrics and PyMuPDF
+# overflows the box — the exact bug text_metrics.py:8-12 warns about.
+reportlab==4.2.5
+
+# ----------------------------
+# LLM (providers are interchangeable — see app/services/llm/)
+# ----------------------------
+# instructor is the common layer: it wraps EITHER vendor client and
+# forces schema-validated, structured JSON output instead of free-text
+# completions. This is what lets Phase 5 (translation) return output
+# that maps 1:1 back onto UDM blocks instead of hoping the model's
+# prose matches the expected structure — and what lets every provider
+# be driven through the identical call in app/services/llm/base.py.
+instructor==1.15.4
+
+# --- Gemini (LLM_PROVIDER=gemini) ---
+google-genai==1.75.0
+jsonref==1.1.0
+# The current Google GenAI SDK (the `google-genai` package, NOT the
+# deprecated `google-generativeai`), driven through
+# instructor.from_genai(). instructor 1.15.4 declares this pair as its
+# `google-genai` extra and requires google-genai>=1.5.0; 1.75.0 is the
+# last 1.x. google-genai 2.x is deliberately NOT taken here — it
+# postdates instructor 1.15.4 and has not been validated against it.
+#
+# --- OpenAI (LLM_PROVIDER=openai) ---
+openai==2.44.0
+# Driven through instructor.from_openai(). Already present transitively as a
+# core dependency of instructor; pinned explicitly here so it is a declared,
+# reproducible provider dependency like groq and google-genai.
+#
+# Every provider SDK is listed, but none is imported until its provider is
+# actually selected (imports live inside the backend constructors), so a
+# deployment can drop the SDK lines for the providers it does not use —
+# nothing else changes.
+
+# ----------------------------
+# Job / State Persistence
+# ----------------------------
+sqlmodel==0.0.39
+# Lightweight SQLite-backed job table (status, phase, timestamps,
+# error detail) for the MVP background-job model. See the
+# implementation plan, "Asynchronous Job Handling", for why this
+# was chosen over Celery+Redis at this project stage.
+
+# ----------------------------
+# HTTP / Utilities
+# ----------------------------
+httpx==0.28.1
+aiofiles==24.1.0
+orjson==3.10.15
+tenacity==9.0.0
+tqdm==4.67.1
+
+# ----------------------------
+# Logging
+# ----------------------------
+loguru==0.7.3
+
+# ----------------------------
+# Testing
+# ----------------------------
+pytest==8.3.4
+pytest-asyncio==0.25.2

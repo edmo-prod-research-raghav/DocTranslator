@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>DocTranslator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">try{
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "primary": "#6b21a8",
+          "on-primary": "#ffffff",
+          "primary-container": "#e9d5ff",
+          "on-primary-container": "#3b0764",
+          "secondary": "#7e22ce",
+          "on-secondary": "#ffffff",
+          "secondary-container": "#f3e8ff",
+          "on-secondary-container": "#581c87",
+          "tertiary": "#9333ea",
+          "on-tertiary": "#ffffff",
+          "tertiary-container": "#faf5ff",
+          "on-tertiary-container": "#7e22ce",
+          "error": "#ba1a1a",
+          "on-error": "#ffffff",
+          "error-container": "#ffdad6",
+          "on-error-container": "#410002",
+          "background": "#f8faf9",
+          "on-background": "#191c1b",
+          "surface": "#f8faf9",
+          "on-surface": "#191c1b",
+          "surface-variant": "#dbe5de",
+          "on-surface-variant": "#404943",
+          "outline": "#707973",
+          "outline-variant": "#bfc9c2",
+          "shadow": "#000000",
+          "scrim": "#000000",
+          "inverse-surface": "#2e3130",
+          "inverse-on-surface": "#eff1ef",
+          "inverse-primary": "#d8b4fe",
+          "surface-dim": "#d8dad9",
+          "surface-bright": "#f8faf9",
+          "surface-container-lowest": "#ffffff",
+          "surface-container-low": "#f2f4f3",
+          "surface-container": "#eceee1",
+          "surface-container-high": "#e6e8e7",
+          "surface-container-highest": "#e0e3e1"
+        },
+        "borderRadius": {
+          "none": "0", "sm": "0.125rem", "DEFAULT": "0.25rem", "md": "0.375rem",
+          "lg": "0.5rem", "xl": "0.75rem", "2xl": "1rem", "3xl": "1.5rem", "full": "9999px"
+        },
+        "fontFamily": {
+          "sans": ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
+          "title": ["Impact", "Oswald", "sans-serif"]
+        }
+      }
+    }
+  }
+}catch(_e){}</script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="bg-background text-on-background h-screen flex flex-col overflow-hidden font-sans">
+
+<!-- TopAppBar -->
+<header class="h-16 border-b border-outline-variant flex items-center justify-between px-6 shrink-0 z-10 bg-primary">
+  <div class="flex items-center gap-6">
+    <div class="flex flex-col">
+      <h1 class="text-2xl italic font-title text-on-primary leading-tight tracking-wide">DocTranslator</h1>
+      <p class="text-xs text-on-primary opacity-50 leading-tight">Document translation</p>
+    </div>
+    <div class="h-8 w-px bg-outline-variant"></div>
+    <div class="flex items-center gap-3">
+      <span class="material-symbols-outlined text-on-primary" id="file-chip-icon">description</span>
+      <span class="text-sm font-medium text-on-primary" id="file-chip">No document loaded</span>
+    </div>
+  </div>
+  <div class="flex items-center gap-4">
+    <!-- Live pipeline state, polled from the API. Takes the slot the mockup
+         gave to a decorative always-pulsing chip that reported nothing. -->
+    <div id="status-chip" class="hidden items-center gap-2 px-3 py-1.5 bg-primary-container rounded-md border border-primary-container">
+      <span id="status-dot" class="w-2 h-2 rounded-full bg-primary"></span>
+      <span id="status-text" class="text-xs font-medium text-on-primary-container">Idle</span>
+    </div>
+    <button id="reset-btn" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-md text-on-primary hover:bg-white/10 transition-colors">
+      <span class="material-symbols-outlined text-[18px]">refresh</span>
+      <span class="text-sm font-medium">New document</span>
+    </button>
+    <div class="h-8 w-px bg-white/20"></div>
+    <div class="flex items-center gap-2">
+      <span class="material-symbols-outlined text-[18px] text-on-primary opacity-80">account_circle</span>
+      <span id="account-name" class="text-sm font-medium text-on-primary"></span>
+    </div>
+    <button id="logout-btn" title="Sign out"
+      class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-on-primary hover:bg-white/10 transition-colors">
+      <span class="material-symbols-outlined text-[18px]">logout</span>
+      <span class="text-sm font-medium">Sign out</span>
+    </button>
+  </div>
+</header>
+
+<!-- Split Screen Content (single-document mode) -->
+<main id="single-view" class="flex-1 flex overflow-hidden">
+
+  <!-- Left Side: ORIGINAL -->
+  <div class="flex-1 flex flex-col border-r border-outline-variant bg-surface-container-low min-w-0">
+    <div class="h-12 bg-surface-container-lowest border-b border-outline-variant flex items-center justify-between px-4 shrink-0">
+      <div class="flex items-center gap-3">
+        <span class="text-xs font-medium text-on-surface-variant uppercase tracking-wider">Original</span>
+        <!-- Detected by Phase 3, not chosen by the user: a read-only chip, not a dropdown. -->
+        <div id="source-lang" class="flex items-center gap-1.5 px-3 py-1.5 border border-outline-variant rounded-md bg-surface">
+          <span class="material-symbols-outlined text-[16px] text-on-surface-variant">translate</span>
+          <span class="text-sm font-medium text-on-surface" id="source-lang-text">Auto-detect</span>
+        </div>
+      </div>
+      <button id="translate-btn" disabled
+        class="flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-primary text-on-primary text-sm font-medium shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:brightness-110 enabled:active:scale-[0.97]">
+        <span class="material-symbols-outlined text-[18px]" id="translate-icon">bolt</span>
+        <span id="translate-label">Translate</span>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-6 flex flex-col gap-6 min-h-0">
+      <!-- Drop Zone -->
+      <label id="dropzone" for="file-input"
+        class="dropzone border-2 border-dashed border-outline-variant bg-surface rounded-lg flex flex-col items-center justify-center py-12 hover:bg-surface-variant transition-all cursor-pointer shrink-0">
+        <span class="material-symbols-outlined text-[32px] text-primary mb-2" id="dropzone-icon">upload_file</span>
+        <span class="text-sm font-medium text-on-surface">Drag &amp; drop document here</span>
+        <span class="text-xs text-on-surface-variant mt-1">or click to browse — PDF, DOCX, PNG, JPG · pick several for a batch</span>
+        <input id="file-input" type="file" class="hidden" multiple accept=".pdf,.docx,.png,.jpg,.jpeg">
+      </label>
+
+      <!-- Original document preview -->
+      <div id="original-empty" class="flex-1 flex flex-col items-center justify-center text-center text-on-surface-variant gap-2">
+        <span class="material-symbols-outlined text-[40px] opacity-30">draft</span>
+        <p class="text-sm">Your uploaded document appears here</p>
+      </div>
+
+      <div id="original-viewer" class="hidden fade-in bg-surface-container-lowest border border-outline-variant rounded-lg flex-1 shadow-sm min-h-[520px] overflow-hidden flex flex-col">
+        <div class="flex items-center gap-3 px-4 py-2.5 border-b border-outline-variant shrink-0">
+          <span class="material-symbols-outlined text-[20px] text-primary" id="original-icon">description</span>
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-on-surface truncate" id="original-name"></p>
+            <p class="text-xs text-on-surface-variant" id="original-meta"></p>
+          </div>
+        </div>
+        <!-- PDFs and images render inline; a DOCX cannot be shown by a browser,
+             so it falls back to a file card rather than pretending otherwise. -->
+        <iframe id="original-frame" class="hidden flex-1 w-full bg-surface-container-low" title="Original document"></iframe>
+        <div id="original-image-wrap" class="hidden flex-1 overflow-auto p-4 bg-surface-container-low">
+          <img id="original-image" class="max-w-full mx-auto rounded border border-outline-variant" alt="Uploaded document">
+        </div>
+        <div id="original-fallback" class="hidden flex-1 flex flex-col items-center justify-center gap-3 text-on-surface-variant p-8 text-center">
+          <span class="material-symbols-outlined text-[48px] text-primary">description</span>
+          <p class="text-sm font-medium text-on-surface" id="fallback-name"></p>
+          <p class="text-xs">Word documents can't be previewed in the browser.<br>The translated PDF will appear on the right.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Side: TRANSLATION -->
+  <div class="flex-1 flex flex-col bg-surface-container-low min-w-0">
+    <div class="h-12 bg-surface-container-lowest border-b border-outline-variant flex items-center justify-between px-4 shrink-0">
+      <div class="flex items-center gap-3">
+        <span class="text-xs font-medium text-on-surface-variant uppercase tracking-wider">Translation</span>
+        <!-- The user's choice of target language, read at upload time and sent
+             with the POST -- so it must be settled BEFORE Translate (or a batch
+             drop) fires. English is the default. Codes mirror
+             app/core/languages.py. -->
+        <div class="flex items-center gap-1.5 pl-3 pr-1 py-0.5 border border-outline-variant rounded-md bg-surface">
+          <span class="material-symbols-outlined text-[16px] text-on-surface-variant">language</span>
+          <select id="target-lang" title="Translate into"
+            class="text-sm font-medium text-on-surface bg-surface border-0 py-1 pl-1 pr-7 rounded-md focus:ring-1 focus:ring-primary cursor-pointer">
+            <option value="en" selected>English</option>
+            <option value="fr">French</option>
+            <option value="pt">Portuguese</option>
+            <option value="es">Spanish</option>
+            <option value="tr">Turkish</option>
+            <option value="de">German</option>
+            <option value="it">Italian</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="edit-btn" disabled
+          class="flex items-center gap-1.5 px-4 py-1.5 bg-surface-container-lowest text-primary rounded-md border border-outline-variant transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:bg-surface-variant enabled:active:scale-[0.97]">
+          <span class="material-symbols-outlined text-[16px]">edit</span>
+          <span class="text-sm font-medium">Edit result</span>
+        </button>
+        <button id="download-btn" disabled
+          class="flex items-center gap-1.5 px-4 py-1.5 bg-surface-container-lowest text-primary rounded-md border border-outline-variant transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:bg-surface-variant enabled:active:scale-[0.97]">
+          <span class="material-symbols-outlined text-[16px]">download</span>
+          <span class="text-sm font-medium">Download PDF</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-6 flex flex-col min-h-0">
+
+      <!-- Idle -->
+      <div id="result-empty" class="flex-1 flex flex-col items-center justify-center text-center text-on-surface-variant gap-2">
+        <span class="material-symbols-outlined text-[40px] opacity-30">translate</span>
+        <p class="text-sm">The translated PDF will appear here</p>
+      </div>
+
+      <!-- Working: phase tracker + skeleton -->
+      <div id="result-progress" class="hidden fade-in flex-1 flex flex-col gap-5">
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 shadow-sm shrink-0">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[20px] text-primary spin-slow">progress_activity</span>
+              <span class="text-sm font-medium text-on-surface" id="phase-title">Starting…</span>
+            </div>
+            <span class="text-xs font-medium text-on-surface-variant" id="phase-count">0 / 9</span>
+          </div>
+          <div class="h-1.5 w-full bg-surface-variant rounded-full overflow-hidden">
+            <div id="phase-bar" class="h-full bg-primary rounded-full transition-all duration-500 ease-out" style="width:0%"></div>
+          </div>
+          <ul id="phase-list" class="mt-4 grid grid-cols-3 gap-x-4 gap-y-2"></ul>
+        </div>
+        <!-- Skeleton page: reassures the user that a document is being built -->
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-lg flex-1 p-8 shadow-sm min-h-[420px] flex flex-col gap-4">
+          <div class="shimmer h-6 w-1/2 rounded"></div>
+          <div class="shimmer h-3 w-full rounded"></div>
+          <div class="shimmer h-3 w-11/12 rounded"></div>
+          <div class="shimmer h-3 w-10/12 rounded"></div>
+          <div class="shimmer h-3 w-full rounded mt-4"></div>
+          <div class="shimmer h-3 w-9/12 rounded"></div>
+          <div class="shimmer h-24 w-full rounded mt-4"></div>
+          <div class="shimmer h-3 w-8/12 rounded"></div>
+        </div>
+      </div>
+
+      <!-- Done: the rendered PDF -->
+      <div id="result-viewer" class="hidden pop-in bg-surface-container-lowest border-2 border-primary rounded-lg flex-1 shadow-sm min-h-[560px] overflow-hidden flex flex-col">
+        <iframe id="result-frame" class="flex-1 w-full" title="Translated PDF"></iframe>
+      </div>
+
+      <!-- Failed -->
+      <div id="result-error" class="hidden fade-in flex-1 flex items-start">
+        <div class="w-full bg-error-container border border-error/30 rounded-lg p-5">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="material-symbols-outlined text-error">error</span>
+            <p class="text-sm font-semibold text-on-error-container">Translation failed</p>
+          </div>
+          <p class="text-xs font-medium text-on-error-container opacity-80 mb-1" id="error-phase"></p>
+          <p class="text-sm text-on-error-container break-words" id="error-message"></p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<!-- Batch view (shown when several documents are uploaded together) -->
+<section id="batch-view" class="hidden flex flex-col flex-1 bg-surface-container-low overflow-hidden">
+  <div class="h-12 bg-surface-container-lowest border-b border-outline-variant flex items-center justify-between px-4 shrink-0 gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <span class="text-xs font-medium text-on-surface-variant uppercase tracking-wider shrink-0">Batch</span>
+      <span class="text-sm font-medium text-on-surface truncate" id="batch-summary">0 documents</span>
+      <div id="batch-status-chip" class="flex items-center gap-2 px-3 py-1.5 rounded-md border border-primary-container bg-primary-container shrink-0">
+        <span id="batch-status-dot" class="w-2 h-2 rounded-full bg-primary"></span>
+        <span id="batch-status-text" class="text-xs font-medium text-on-primary-container">Uploading…</span>
+      </div>
+    </div>
+    <button id="batch-download-btn" disabled
+      class="flex items-center gap-1.5 px-4 py-1.5 bg-surface-container-lowest text-primary rounded-md border border-outline-variant transition-all shadow-sm shrink-0 disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:bg-surface-variant enabled:active:scale-[0.97]">
+      <span class="material-symbols-outlined text-[16px]">folder_zip</span>
+      <span class="text-sm font-medium">Download all (ZIP)</span>
+    </button>
+  </div>
+  <div class="flex-1 overflow-y-auto p-6">
+    <div id="batch-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+  </div>
+</section>
+
+<!-- Result editor (human-in-the-loop): overlay editing of a COMPLETED job's
+     result.pdf. The browser edits an overlay view of the UDM on top of
+     server-rendered page previews; "Save & regenerate" round-trips through
+     POST /editor/apply, which re-renders from the pristine source. -->
+<section id="editor-view" class="hidden flex flex-col flex-1 bg-surface-container-low overflow-hidden">
+  <div class="h-12 bg-surface-container-lowest border-b border-outline-variant flex items-center justify-between px-4 shrink-0 gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <button id="editor-back-btn" title="Back"
+        class="flex items-center gap-1 px-2 py-1.5 rounded-md text-on-surface-variant hover:bg-surface-variant transition-colors shrink-0">
+        <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+      </button>
+      <span class="text-xs font-medium text-on-surface-variant uppercase tracking-wider shrink-0">Edit</span>
+      <span class="text-sm font-medium text-on-surface truncate" id="editor-file"></span>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="tool-add-text" title="Add a text box"
+        class="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-outline-variant bg-surface text-on-surface text-xs font-medium hover:bg-surface-variant transition-colors">
+        <span class="material-symbols-outlined text-[16px]">text_fields</span>Text
+      </button>
+      <button id="tool-add-image" title="Add an image"
+        class="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-outline-variant bg-surface text-on-surface text-xs font-medium hover:bg-surface-variant transition-colors">
+        <span class="material-symbols-outlined text-[16px]">image</span>Image
+      </button>
+      <input id="editor-image-input" type="file" class="hidden" accept=".png,.jpg,.jpeg">
+
+      <div class="h-6 w-px bg-outline-variant mx-1"></div>
+
+      <select id="font-family-select" disabled
+        class="text-xs rounded-md border-outline-variant bg-surface py-1.5 pl-2 pr-7 disabled:opacity-40">
+        <option value="sans">Sans</option>
+        <option value="serif">Serif</option>
+      </select>
+      <input id="font-size-input" type="number" min="1" max="200" step="0.5" disabled title="Font size (pt)"
+        class="w-16 text-xs rounded-md border-outline-variant bg-surface py-1.5 disabled:opacity-40">
+      <button id="bold-toggle" disabled title="Bold"
+        class="w-8 h-8 rounded-md border border-outline-variant bg-surface text-sm font-bold text-on-surface disabled:opacity-40 hover:bg-surface-variant transition-colors">B</button>
+      <button id="italic-toggle" disabled title="Italic"
+        class="w-8 h-8 rounded-md border border-outline-variant bg-surface text-sm italic font-serif text-on-surface disabled:opacity-40 hover:bg-surface-variant transition-colors">I</button>
+      <input id="color-input" type="color" value="#000000" disabled title="Text colour"
+        class="w-8 h-8 p-0.5 rounded-md border border-outline-variant bg-surface disabled:opacity-40 cursor-pointer">
+      <button id="delete-block-btn" disabled title="Delete / erase the selected block"
+        class="w-8 h-8 rounded-md border border-outline-variant bg-surface text-error disabled:opacity-40 hover:bg-error-container transition-colors flex items-center justify-center">
+        <span class="material-symbols-outlined text-[16px]">delete</span>
+      </button>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <span id="editor-status" class="text-xs text-on-surface-variant max-w-[260px] truncate"></span>
+      <button id="editor-reset-btn" disabled
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-outline-variant bg-surface text-on-surface text-xs font-medium disabled:opacity-40 hover:bg-surface-variant transition-colors">
+        <span class="material-symbols-outlined text-[16px]">history</span>Discard edits
+      </button>
+      <button id="editor-save-btn" disabled
+        class="flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-primary text-on-primary text-xs font-medium shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:brightness-110 enabled:active:scale-[0.97]">
+        <span class="material-symbols-outlined text-[16px]" id="editor-save-icon">sync</span>
+        <span id="editor-save-label">Save &amp; regenerate</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="editor-pages" class="flex-1 overflow-y-auto p-6 flex flex-col items-center gap-6"></div>
+</section>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
